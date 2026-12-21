@@ -1,3 +1,4 @@
+import express from "express";
 import { Router } from "express";
 
 import { requireRole } from "../../middlewares/auth.js";
@@ -5,6 +6,7 @@ import { validate } from "../../middlewares/validate.js";
 import { listPublicDoctorAvailability } from "../slots/slot.controller.js";
 import {
   approveDoctorRegistration,
+  getFeaturedDoctors,
   getDoctor,
   getOwnDoctorProfile,
   listDoctors,
@@ -21,9 +23,34 @@ import {
   updateDoctorProfileSchema,
 } from "./doctor.validation.js";
 import { slotAvailabilityQuerySchema } from "../slots/slot.validation.js";
+import {
+  getDoctorDocument,
+  uploadDoctorDocument,
+} from "./upload.controller.js";
+import {
+  getDemoDoctor,
+  getFeaturedDemoDoctors,
+  listDemoDoctors,
+} from "./demo-doctor.controller.js";
+import {
+  doctorDocumentParamsSchema,
+  doctorDocumentQuerySchema,
+} from "./document.validation.js";
 
 const router = Router();
 
+router.get("/demo/featured", getFeaturedDemoDoctors);
+router.get(
+  "/demo",
+  validate(doctorListQuerySchema, "query"),
+  listDemoDoctors,
+);
+router.get(
+  "/demo/:doctorId",
+  validate(doctorIdParamsSchema, "params"),
+  getDemoDoctor,
+);
+router.get("/featured", getFeaturedDoctors);
 router.get("/", validate(doctorListQuerySchema, "query"), listDoctors);
 router.post(
   "/registrations",
@@ -49,6 +76,13 @@ router.post(
   rejectDoctorRegistration,
 );
 router.get("/me", requireRole("operator"), getOwnDoctorProfile);
+router.post(
+  "/me/documents",
+  requireRole("user", "operator"),
+  express.raw({ type: "application/octet-stream", limit: "5mb" }),
+  validate(doctorDocumentQuerySchema, "query"),
+  uploadDoctorDocument,
+);
 router.patch(
   "/me",
   requireRole("operator"),
@@ -61,6 +95,12 @@ router.patch(
   validate(doctorIdParamsSchema, "params"),
   validate(updateDoctorProfileSchema),
   updateDoctorProfileAsAdmin,
+);
+router.get(
+  "/:doctorId/documents/:documentId",
+  requireRole("user", "operator", "admin"),
+  validate(doctorDocumentParamsSchema, "params"),
+  getDoctorDocument,
 );
 router.get(
   "/:doctorId/slots",

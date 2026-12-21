@@ -32,6 +32,17 @@ const createAuth = () =>
 
     trustedOrigins: [env.CLIENT_URL],
 
+    ...(env.BETTER_AUTH_GOOGLE_ID && env.BETTER_AUTH_GOOGLE_SECRET
+      ? {
+          socialProviders: {
+            google: {
+              clientId: env.BETTER_AUTH_GOOGLE_ID,
+              clientSecret: env.BETTER_AUTH_GOOGLE_SECRET,
+            },
+          },
+        }
+      : {}),
+
     plugins: [authRolePlugin, passwordPolicyPlugin],
 
     emailAndPassword: {

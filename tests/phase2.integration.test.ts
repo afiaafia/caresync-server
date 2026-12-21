@@ -9,7 +9,24 @@ import { test } from "node:test";
 const makeCookieHeader = (setCookies: string[]): string =>
   setCookies.map((value) => value.split(";", 1)[0]).join("; ");
 
-test("Phase 2 profiles, directories, Doctor verification, slots, and appointments", async () => {
+const configuredMongoUri = process.env.MONGODB_URI;
+const testMongoUri = process.env.TEST_MONGODB_URI;
+const canRunMongoIntegration = (() => {
+  if (!testMongoUri || !configuredMongoUri) return false;
+  try {
+    return new URL(testMongoUri).host !== new URL(configuredMongoUri).host;
+  } catch {
+    return false;
+  }
+})();
+const mongoTestSkip = canRunMongoIntegration
+  ? false
+  : "Set TEST_MONGODB_URI to a separate isolated MongoDB endpoint to run live API tests";
+
+const runPhase2Integration = async (): Promise<void> => {
+  if (!testMongoUri || !canRunMongoIntegration) return;
+  process.env.MONGODB_URI = testMongoUri;
+
   const [
     { default: app },
     authModule,
@@ -236,6 +253,18 @@ test("Phase 2 profiles, directories, Doctor verification, slots, and appointment
       `/api/departments/${departmentSlugs[0]}`,
     );
     assert.equal(departmentDetail.status, 200);
+    const unauthenticatedDepartmentImage = await request(
+      baseUrl,
+      `/api/departments/${departmentSlugs[0]}/image`,
+      { method: "POST" },
+    );
+    assert.equal(unauthenticatedDepartmentImage.status, 401);
+    const forbiddenDepartmentImage = await request(
+      baseUrl,
+      `/api/departments/${departmentSlugs[0]}/image`,
+      { method: "POST", cookie: patientCookie },
+    );
+    assert.equal(forbiddenDepartmentImage.status, 403);
     const departmentUpdate = await request(
       baseUrl,
       `/api/departments/${departmentId}`,
@@ -287,9 +316,14 @@ test("Phase 2 profiles, directories, Doctor verification, slots, and appointment
       lastName: "Care",
       phone: "+1-555-0190",
       specialization: "Cardiology",
+      professionalTitle: "Consultant Cardiologist",
+      qualifications: ["MD", "Board-certified in Cardiology"],
       departmentId,
       yearsOfExperience: 8,
       consultationFee: 85,
+      consultationModes: ["online", "in_person"],
+      clinicAffiliation: "CareSync Test Clinic",
+      languages: ["English"],
       location: "Northside",
       licenseNumber: `PHASE2-${testId}-APPROVE`,
     };
@@ -308,6 +342,12 @@ test("Phase 2 profiles, directories, Doctor verification, slots, and appointment
     const pendingDoctor = await DoctorModel.findById(doctorId).lean();
     assert.equal(pendingDoctor?.verificationStatus, "pending");
     assert.equal(pendingDoctor?.isActive, false);
+    const pendingIsHidden = await request(
+      baseUrl,
+      `/api/doctors?q=Ada&department=${departmentSlugs[0]}`,
+    );
+    assert.equal(pendingIsHidden.status, 200);
+    assert.equal((await pendingIsHidden.json()).pagination.total, 0);
 
     const rejectedRegistration = await request(
       baseUrl,
@@ -370,14 +410,26 @@ test("Phase 2 profiles, directories, Doctor verification, slots, and appointment
       {
         method: "PATCH",
         cookie: applicantCookie,
-        body: { consultationFee: 95, bio: `phase2 ${testId}` },
+        body: {
+          consultationFee: 95,
+          bio: `phase2 ${testId}`,
+          professionalTitle: "Senior Cardiologist",
+          qualifications: ["MD", "Fellowship in Cardiology"],
+          consultationModes: ["online"],
+          clinicAffiliation: "Updated CareSync Clinic",
+          languages: ["English", "Bangla"],
+          licenseNumber: "ATTEMPTED-CHANGE",
+          verificationStatus: "pending",
+        },
       },
     );
     assert.equal(profileUpdateResponse.status, 200);
-    assert.equal(
-      (await profileUpdateResponse.json()).data.consultationFee,
-      95,
-    );
+    const updatedDoctorProfile = (await profileUpdateResponse.json()).data;
+    assert.equal(updatedDoctorProfile.consultationFee, 95);
+    assert.deepEqual(updatedDoctorProfile.qualifications, ["MD", "Fellowship in Cardiology"]);
+    assert.equal(updatedDoctorProfile.consultationModes[0], "online");
+    assert.equal(updatedDoctorProfile.verificationStatus, "verified");
+    assert.equal(updatedDoctorProfile.licenseNumber, registrationPayload.licenseNumber);
     const patientDoctorProfile = await request(
       baseUrl,
       "/api/doctors/me",
@@ -506,6 +558,16 @@ test("Phase 2 profiles, directories, Doctor verification, slots, and appointment
     const slotData = (await slotResponse.json()).data;
     const slotId = String(slotData.id ?? slotData._id);
     slotIds.push(slotId);
+    const conflictingModesUpdate = await request(
+      baseUrl,
+      "/api/doctors/me",
+      {
+        method: "PATCH",
+        cookie: applicantCookie,
+        body: { consultationModes: ["in_person"] },
+      },
+    );
+    assert.equal(conflictingModesUpdate.status, 409);
 
     const overlapResponse = await request(baseUrl, "/api/slots", {
       method: "POST",
@@ -875,4 +937,10 @@ test("Phase 2 profiles, directories, Doctor verification, slots, and appointment
       ]);
     }
   }
-});
+};
+
+test(
+  "Phase 2 profiles, directories, Doctor verification, slots, and appointments",
+  { skip: mongoTestSkip },
+  runPhase2Integration,
+);

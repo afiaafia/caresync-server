@@ -20,6 +20,15 @@ const slotSchema = new Schema(
       type: Date,
       required: true,
     },
+    consultationFee: {
+      type: Number,
+      min: 0,
+    },
+    mode: {
+      type: String,
+      enum: ["online", "in_person"],
+      default: "in_person",
+    },
     status: {
       type: String,
       enum: ["available", "booked"],

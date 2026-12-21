@@ -14,7 +14,7 @@ export const appointmentIdParamsSchema = z.object({
 export const appointmentListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  status: z.enum(["booked", "cancelled", "completed"]).optional(),
+  status: z.enum(["booked", "in_progress", "cancelled", "completed"]).optional(),
 });
 
 export const cancelAppointmentSchema = z.object({
@@ -22,8 +22,14 @@ export const cancelAppointmentSchema = z.object({
 }).default({});
 
 export const updateAppointmentStatusSchema = z.object({
-  status: z.enum(["cancelled", "completed"]),
+  status: z.enum(["cancelled", "in_progress", "completed"]),
   reason: z.string().trim().max(500).optional(),
+});
+
+export const rateAppointmentSchema = z.object({
+  rating: z.coerce.number().int().min(1).max(5),
+  review: z.string().trim().max(1000).default(""),
+  publishReview: z.boolean().default(false),
 });
 
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;
@@ -33,3 +39,4 @@ export type AppointmentListQuery = z.infer<
 export type UpdateAppointmentStatusInput = z.infer<
   typeof updateAppointmentStatusSchema
 >;
+export type RateAppointmentInput = z.infer<typeof rateAppointmentSchema>;

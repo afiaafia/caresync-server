@@ -6,11 +6,11 @@ import AppointmentModel from "./models/appointment.model.js";
 import SlotModel from "../slots/models/slot.model.js";
 import DoctorModel, {
   APPROVED_DOCTOR_FILTER,
-  VERIFIED_DOCTOR_FILTER,
 } from "../doctors/models/doctor.model.js";
 import type {
   AppointmentListQuery,
   BookAppointmentInput,
+  RateAppointmentInput,
   UpdateAppointmentStatusInput,
 } from "./appointment.validation.js";
 
@@ -51,7 +51,7 @@ const releaseSlot = async (
 };
 
 const releaseAppointmentSlot = async (
-  appointmentId: Types.ObjectId,
+  appointmentId: Types.ObjectId | string,
   slotId: Types.ObjectId,
   patientId: string,
 ): Promise<void> => {
@@ -105,18 +105,19 @@ export const bookAppointment: RequestHandler = async (req, res, next) => {
 
     const { slotId, reason } = res.locals.validated as BookAppointmentInput;
     const slot = await SlotModel.findById(slotId)
-      .select("doctor startsAt endsAt status")
+      .select("doctor startsAt endsAt status consultationFee mode")
       .lean();
     if (!slot) {
       next(new AppError(404, "Slot not found"));
       return;
     }
 
-    const doctor = await DoctorModel.exists({
+    const doctor = await DoctorModel.findOne({
       _id: slot.doctor,
+      isDemo: { $ne: true },
       isActive: true,
-      ...VERIFIED_DOCTOR_FILTER,
-    });
+      ...APPROVED_DOCTOR_FILTER,
+    }).select("consultationFee");
     if (!doctor) {
       next(new AppError(409, "Doctor is not available for booking"));
       return;
@@ -143,6 +144,9 @@ export const bookAppointment: RequestHandler = async (req, res, next) => {
       slot: claimedSlot._id,
       startsAt: claimedSlot.startsAt,
       endsAt: claimedSlot.endsAt,
+      consultationFee:
+        claimedSlot.consultationFee ?? doctor.consultationFee,
+      consultationMode: claimedSlot.mode ?? "in_person",
       ...(reason === undefined ? {} : { reason }),
       status: "booked",
     });
@@ -287,6 +291,7 @@ export const cancelOwnAppointment: RequestHandler = async (
         _id: appointmentId,
         patientId,
         status: "booked",
+        paymentStatus: { $nin: ["pending", "paid"] },
         startsAt: { $gt: new Date() },
       },
       {
@@ -306,7 +311,7 @@ export const cancelOwnAppointment: RequestHandler = async (
         new AppError(
           exists ? 409 : 404,
           exists
-            ? "Appointment cannot be cancelled"
+            ? "Appointment cannot be cancelled while a payment is pending or paid"
             : "Appointment not found",
         ),
       );
@@ -354,8 +359,21 @@ export const updateAppointmentStatus: RequestHandler = async (
       appointmentId: string;
     };
     const input = res.locals.validatedBody as UpdateAppointmentStatusInput;
+    const now = new Date();
+    const allowedCurrentStatuses: ("booked" | "in_progress")[] =
+      input.status === "completed" ? ["booked", "in_progress"] : ["booked"];
     const appointment = await AppointmentModel.findOneAndUpdate(
-      { _id: appointmentId, status: "booked", ...access },
+      {
+        _id: appointmentId,
+        status: { $in: allowedCurrentStatuses },
+        paymentStatus:
+          input.status === "cancelled"
+            ? { $nin: ["pending", "paid"] as const }
+            : { $ne: "pending" as const },
+        ...(input.status === "in_progress" ? { startsAt: { $lte: now } } : {}),
+        ...(input.status === "completed" ? { endsAt: { $lte: now } } : {}),
+        ...access,
+      },
       {
         $set: {
           status: input.status,
@@ -369,10 +387,17 @@ export const updateAppointmentStatus: RequestHandler = async (
         _id: appointmentId,
         ...access,
       });
+      const message = !exists
+        ? "Appointment not found"
+        : input.status === "in_progress"
+          ? "Appointment cannot start before its scheduled time or while payment is pending"
+          : input.status === "completed"
+            ? "Appointment can be completed only after its scheduled end and payment confirmation"
+            : "Appointment is no longer active or cannot be cancelled";
       next(
         new AppError(
           exists ? 409 : 404,
-          exists ? "Appointment is no longer active" : "Appointment not found",
+          message,
         ),
       );
       return;
@@ -380,7 +405,7 @@ export const updateAppointmentStatus: RequestHandler = async (
 
     if (input.status === "cancelled") {
       await releaseAppointmentSlot(
-        appointment._id,
+        appointmentId,
         appointment.slot,
         appointment.patientId,
       );
@@ -389,6 +414,61 @@ export const updateAppointmentStatus: RequestHandler = async (
     res.status(200).json({
       success: true,
       message: `Appointment ${input.status}`,
+      data: appointment,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const rateAppointment: RequestHandler = async (req, res, next) => {
+  try {
+    const patientId = req.authSession?.user.id;
+    if (!patientId) {
+      next(new AppError(401, "Authentication required"));
+      return;
+    }
+
+    const { appointmentId } = res.locals.validatedParams as {
+      appointmentId: string;
+    };
+    const { rating, review, publishReview } = res.locals.validatedBody as RateAppointmentInput;
+    const appointment = await AppointmentModel.findOneAndUpdate(
+      {
+        _id: appointmentId,
+        patientId,
+        status: "completed",
+        patientRating: { $exists: false },
+      },
+      {
+        $set: {
+          patientRating: rating,
+          patientReview: review,
+          publishReview: Boolean(publishReview && review),
+        },
+      },
+      { returnDocument: "after", runValidators: true },
+    );
+
+    if (!appointment) {
+      const exists = await AppointmentModel.exists({
+        _id: appointmentId,
+        patientId,
+      });
+      next(
+        new AppError(
+          exists ? 409 : 404,
+          exists
+            ? "Only completed appointments can be rated once"
+            : "Appointment not found",
+        ),
+      );
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Appointment rating saved",
       data: appointment,
     });
   } catch (error) {

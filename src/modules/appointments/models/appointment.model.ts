@@ -32,6 +32,15 @@ const appointmentSchema = new Schema(
       type: Date,
       required: true,
     },
+    consultationFee: {
+      type: Number,
+      min: 0,
+    },
+    consultationMode: {
+      type: String,
+      enum: ["online", "in_person"],
+      default: "in_person",
+    },
     reason: {
       type: String,
       trim: true,
@@ -40,7 +49,7 @@ const appointmentSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ["booked", "cancelled", "completed"],
+      enum: ["booked", "in_progress", "cancelled", "completed"],
       default: "booked",
       index: true,
     },
@@ -48,6 +57,31 @@ const appointmentSchema = new Schema(
       type: String,
       trim: true,
       maxlength: 500,
+    },
+    patientRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+    },
+    patientReview: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+    publishReview: {
+      type: Boolean,
+      default: false,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["unpaid", "pending", "paid", "failed", "cancelled"],
+      default: "unpaid",
+      index: true,
+    },
+    paymentId: {
+      type: Schema.Types.ObjectId,
+      ref: "PaymentTransaction",
     },
   },
   {
@@ -58,6 +92,7 @@ const appointmentSchema = new Schema(
 
 appointmentSchema.index({ patientId: 1, startsAt: -1 });
 appointmentSchema.index({ doctor: 1, startsAt: 1, status: 1 });
+appointmentSchema.index({ doctor: 1, status: 1, patientRating: 1 });
 
 export type Appointment = InferSchemaType<typeof appointmentSchema>;
 

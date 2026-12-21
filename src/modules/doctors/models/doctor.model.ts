@@ -4,6 +4,21 @@ import mongoose, {
   type Model,
 } from "mongoose";
 
+const doctorDocumentSchema = new Schema(
+  {
+    kind: {
+      type: String,
+      enum: ["license", "identity", "certificate"],
+      required: true,
+    },
+    storageKey: { type: String, required: true },
+    originalName: { type: String, required: true, maxlength: 180 },
+    contentType: { type: String, required: true },
+    uploadedAt: { type: Date, required: true, default: Date.now },
+  },
+  { _id: true },
+);
+
 const doctorSchema = new Schema(
   {
     firstName: {
@@ -55,16 +70,38 @@ const doctorSchema = new Schema(
       trim: true,
       index: true,
     },
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    demoDataKey: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
     registrationStatus: {
       type: String,
       enum: ["pending", "approved", "rejected"],
-      default: "approved",
+      default: "pending",
     },
     verificationStatus: {
       type: String,
       enum: ["pending", "verified", "rejected"],
-      default: "verified",
+      default: "pending",
       index: true,
+    },
+    professionalTitle: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
+    qualifications: {
+      type: [{ type: String, trim: true, maxlength: 120 }],
+      default: [],
     },
     yearsOfExperience: {
       type: Number,
@@ -83,6 +120,48 @@ const doctorSchema = new Schema(
       maxlength: 1000,
       default: "",
     },
+    consultationModes: {
+      type: [
+        {
+          type: String,
+          enum: ["online", "in_person"],
+        },
+      ],
+      default: ["in_person"],
+    },
+    clinicAffiliation: {
+      type: String,
+      trim: true,
+      maxlength: 180,
+      default: "",
+    },
+    languages: {
+      type: [{ type: String, trim: true, maxlength: 40 }],
+      default: [],
+    },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
+    avatarSourceUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
+    avatarLicenseUrl: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      default: "",
+    },
+    documents: {
+      type: [doctorDocumentSchema],
+      default: [],
+      select: false,
+    },
     location: {
       type: String,
       trim: true,
@@ -91,7 +170,11 @@ const doctorSchema = new Schema(
     },
     isActive: {
       type: Boolean,
-      default: true,
+      default: false,
+    },
+    suspendedByAdmin: {
+      type: Boolean,
+      default: false,
     },
   },
   {
@@ -100,16 +183,24 @@ const doctorSchema = new Schema(
   },
 );
 
+doctorSchema.index({
+  isActive: 1,
+  registrationStatus: 1,
+  verificationStatus: 1,
+  department: 1,
+  consultationFee: 1,
+});
+
 export type Doctor = InferSchemaType<typeof doctorSchema>;
 
 export const VERIFIED_DOCTOR_FILTER = {
-  verificationStatus: { $nin: ["pending", "rejected"] as const },
-};
+  verificationStatus: "verified",
+} as const;
 
 export const APPROVED_DOCTOR_FILTER = {
-  registrationStatus: { $nin: ["pending", "rejected"] as const },
+  registrationStatus: "approved",
   ...VERIFIED_DOCTOR_FILTER,
-};
+} as const;
 
 const DoctorModel =
   (mongoose.models.Doctor as Model<Doctor> | undefined) ??

@@ -1,3 +1,4 @@
+import express from "express";
 import { Router } from "express";
 
 import { requireRole } from "../../middlewares/auth.js";
@@ -9,6 +10,7 @@ import {
   listAllDepartments,
   listDepartments,
   updateDepartment,
+  uploadDepartmentImage,
 } from "./department.controller.js";
 import {
   createDepartmentSchema,
@@ -47,6 +49,13 @@ router.patch(
   validate(departmentIdParamsSchema, "params"),
   validate(updateDepartmentSchema),
   updateDepartment,
+);
+router.post(
+  "/:departmentId/image",
+  requireRole("admin"),
+  express.raw({ type: "application/octet-stream", limit: "5mb" }),
+  validate(departmentIdParamsSchema, "params"),
+  uploadDepartmentImage,
 );
 router.delete(
   "/:departmentId",

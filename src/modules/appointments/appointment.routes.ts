@@ -7,6 +7,7 @@ import {
   cancelOwnAppointment,
   getAppointment,
   listAppointments,
+  rateAppointment,
   updateAppointmentStatus,
 } from "./appointment.controller.js";
 import {
@@ -14,6 +15,7 @@ import {
   appointmentListQuerySchema,
   bookAppointmentSchema,
   cancelAppointmentSchema,
+  rateAppointmentSchema,
   updateAppointmentStatusSchema,
 } from "./appointment.validation.js";
 
@@ -43,6 +45,13 @@ router.patch(
   validate(appointmentIdParamsSchema, "params"),
   validate(cancelAppointmentSchema),
   cancelOwnAppointment,
+);
+router.post(
+  "/:appointmentId/rating",
+  requireRole("user"),
+  validate(appointmentIdParamsSchema, "params"),
+  validate(rateAppointmentSchema),
+  rateAppointment,
 );
 router.patch(
   "/:appointmentId/status",

@@ -55,6 +55,7 @@ test("Department and Doctor schemas validate required and constrained fields", a
 
   assert.equal(department.name, "Cardiology");
   assert.equal(department.slug, "cardiology");
+  assert.equal(department.imageUrl, "");
   assert.equal(await department.validate(), undefined);
 
   const invalidDepartment = new DepartmentModel({
@@ -80,6 +81,10 @@ test("Department and Doctor schemas validate required and constrained fields", a
   });
 
   assert.equal(doctor.email, "ada@example.com");
+  assert.equal(doctor.registrationStatus, "pending");
+  assert.equal(doctor.verificationStatus, "pending");
+  assert.equal(doctor.isActive, false);
+  assert.deepEqual(doctor.consultationModes, ["in_person"]);
   assert.equal(await doctor.validate(), undefined);
 
   const invalidDoctor = new DoctorModel({
@@ -191,6 +196,38 @@ test("Better Auth roles, session policy, and environment constraints are configu
   assert.equal(
     envSchema.safeParse({ ...process.env, MONGODB_URI: "mongodb://" }).success,
     false,
+  );
+  assert.equal(
+    envSchema.safeParse({
+      ...process.env,
+      BETTER_AUTH_GOOGLE_ID: "",
+      BETTER_AUTH_GOOGLE_SECRET: "",
+    }).success,
+    true,
+  );
+  assert.equal(
+    envSchema.safeParse({
+      ...process.env,
+      BETTER_AUTH_GOOGLE_ID: "test-google-client",
+      BETTER_AUTH_GOOGLE_SECRET: "",
+    }).success,
+    false,
+  );
+  assert.equal(
+    envSchema.safeParse({
+      ...process.env,
+      BETTER_AUTH_GOOGLE_ID: "",
+      BETTER_AUTH_GOOGLE_SECRET: "test-google-secret",
+    }).success,
+    false,
+  );
+  assert.equal(
+    envSchema.safeParse({
+      ...process.env,
+      BETTER_AUTH_GOOGLE_ID: "test-google-client",
+      BETTER_AUTH_GOOGLE_SECRET: "test-google-secret",
+    }).success,
+    true,
   );
   assert.equal(
     envSchema.safeParse({

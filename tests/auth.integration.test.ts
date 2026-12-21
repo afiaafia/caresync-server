@@ -9,7 +9,24 @@ import { test } from "node:test";
 const makeCookieHeader = (setCookies: string[]): string =>
   setCookies.map((value) => value.split(";", 1)[0]).join("; ");
 
-test("Patient and Doctor auth flows enforce password and role policies", async () => {
+const configuredMongoUri = process.env.MONGODB_URI;
+const testMongoUri = process.env.TEST_MONGODB_URI;
+const canRunMongoIntegration = (() => {
+  if (!testMongoUri || !configuredMongoUri) return false;
+  try {
+    return new URL(testMongoUri).host !== new URL(configuredMongoUri).host;
+  } catch {
+    return false;
+  }
+})();
+const mongoTestSkip = canRunMongoIntegration
+  ? false
+  : "Set TEST_MONGODB_URI to a separate isolated MongoDB endpoint to run live auth tests";
+
+const runAuthIntegration = async (): Promise<void> => {
+  if (!testMongoUri || !canRunMongoIntegration) return;
+  process.env.MONGODB_URI = testMongoUri;
+
   const [
     { default: app },
     authModule,
@@ -67,6 +84,25 @@ test("Patient and Doctor auth flows enforce password and role policies", async (
     const address = server.address();
     assert.ok(address && typeof address !== "string");
     const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    if (env.BETTER_AUTH_GOOGLE_ID && env.BETTER_AUTH_GOOGLE_SECRET) {
+      const googleSignIn = await sendAuthRequest(
+        `${baseUrl}/api/auth/sign-in/social`,
+        env.CLIENT_URL,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            provider: "google",
+            callbackURL: `${env.CLIENT_URL}/dashboard`,
+          }),
+        },
+      );
+      assert.equal(googleSignIn.status, 200, "Google OAuth initiation failed");
+      const googleBody = await googleSignIn.json();
+      assert.equal(new URL(googleBody.url).origin, "https://accounts.google.com");
+      assert.equal(googleBody.redirect, true);
+    }
 
     const invalidPasswords = ["Aa123", "lowercase-only", "UPPERCASE-ONLY"];
     for (const password of invalidPasswords) {
@@ -283,6 +319,7 @@ test("Patient and Doctor auth flows enforce password and role policies", async (
 
     const pendingDoctor = await DoctorModel.findById(doctorId).lean();
     assert.equal(pendingDoctor?.registrationStatus, "pending");
+    assert.equal(pendingDoctor?.verificationStatus, "pending");
     assert.equal(pendingDoctor?.isActive, false);
     assert.equal(pendingDoctor?.userId, patientUserId);
 
@@ -441,4 +478,10 @@ test("Patient and Doctor auth flows enforce password and role policies", async (
 
     await Promise.all([mongoose.disconnect(), authModule.authMongoClient.close()]);
   }
-});
+};
+
+test(
+  "Patient and Doctor auth flows enforce password and role policies",
+  { skip: mongoTestSkip },
+  runAuthIntegration,
+);

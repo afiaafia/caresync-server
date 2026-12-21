@@ -6,12 +6,16 @@ const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 export const createSlotSchema = z.object({
   startsAt: isoDateTime,
   endsAt: isoDateTime,
+  consultationFee: z.number().finite().min(0).optional(),
+  mode: z.enum(["online", "in_person"]).optional(),
 });
 
 export const updateSlotSchema = z
   .object({
     startsAt: isoDateTime.optional(),
     endsAt: isoDateTime.optional(),
+    consultationFee: z.number().finite().min(0).optional(),
+    mode: z.enum(["online", "in_person"]).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: "At least one slot time must be provided",

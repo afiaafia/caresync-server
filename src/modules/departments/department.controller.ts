@@ -3,6 +3,8 @@ import { Types } from "mongoose";
 
 import DoctorModel from "../doctors/models/doctor.model.js";
 import { AppError } from "../../lib/errors.js";
+import { identifyUpload } from "../../lib/file-validation.js";
+import { uploadImageToImgBB } from "../../lib/imgbb.js";
 import DepartmentModel from "./models/department.model.js";
 import type {
   CreateDepartmentInput,
@@ -119,6 +121,43 @@ export const updateDepartment: RequestHandler = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Department updated",
+      data: department,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const uploadDepartmentImage: RequestHandler = async (req, res, next) => {
+  try {
+    const { departmentId } = res.locals.validatedParams as {
+      departmentId: string;
+    };
+    if (!Buffer.isBuffer(req.body)) {
+      next(new AppError(400, "Upload must use application/octet-stream"));
+      return;
+    }
+
+    const department = await resolveDepartment(departmentId);
+    if (!department) {
+      next(new AppError(404, "Department not found"));
+      return;
+    }
+    const accepted = identifyUpload(req.body, [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ]);
+    department.imageUrl = await uploadImageToImgBB(
+      req.body,
+      `caresync-${department.slug}.${accepted.extension}`,
+      accepted.contentType,
+    );
+    await department.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Department image uploaded",
       data: department,
     });
   } catch (error) {

@@ -28,6 +28,36 @@ const departmentSchema = new Schema(
       maxlength: 500,
       default: "",
     },
+    imageUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
+    imageSourceUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
+    imageLicenseUrl: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      default: "",
+    },
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    demoDataKey: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
     isActive: {
       type: Boolean,
       default: true,

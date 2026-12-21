@@ -4,7 +4,6 @@ import { Types } from "mongoose";
 import { AppError } from "../../lib/errors.js";
 import DoctorModel, {
   APPROVED_DOCTOR_FILTER,
-  VERIFIED_DOCTOR_FILTER,
 } from "../doctors/models/doctor.model.js";
 import SlotModel from "./models/slot.model.js";
 import type {
@@ -18,7 +17,7 @@ const operatorDoctor = (userId: string, email?: string | null) =>
     ...(email ? { $or: [{ userId }, { email }] } : { userId }),
     isActive: true,
     ...APPROVED_DOCTOR_FILTER,
-  }).select("_id");
+  }).select("_id consultationFee consultationModes");
 
 const validateTimeRange = (startsAt: Date, endsAt: Date): void => {
   if (startsAt <= new Date()) {
@@ -52,7 +51,7 @@ const respondWithAvailability = async (
   const doctor = await DoctorModel.findOne({
     _id: query.doctorId,
     isActive: true,
-    ...VERIFIED_DOCTOR_FILTER,
+    ...APPROVED_DOCTOR_FILTER,
   }).select("_id");
   if (!doctor) {
     res.status(200).json({
@@ -181,6 +180,11 @@ export const createSlot: RequestHandler = async (req, res, next) => {
     const startsAt = new Date(input.startsAt);
     const endsAt = new Date(input.endsAt);
     validateTimeRange(startsAt, endsAt);
+    const mode = input.mode ?? doctor.consultationModes?.[0] ?? "in_person";
+    if (!(doctor.consultationModes ?? ["in_person"]).includes(mode)) {
+      next(new AppError(400, "Selected consultation mode is not on your profile"));
+      return;
+    }
 
     if (await hasOverlap(doctor._id, startsAt, endsAt)) {
       next(new AppError(409, "Slot overlaps an existing Doctor slot"));
@@ -191,6 +195,8 @@ export const createSlot: RequestHandler = async (req, res, next) => {
       doctor: doctor._id,
       startsAt,
       endsAt,
+      consultationFee: input.consultationFee ?? doctor.consultationFee,
+      mode,
     });
     res.status(201).json({
       success: true,
@@ -227,6 +233,13 @@ export const updateSlot: RequestHandler = async (req, res, next) => {
     const startsAt = input.startsAt ? new Date(input.startsAt) : slot.startsAt;
     const endsAt = input.endsAt ? new Date(input.endsAt) : slot.endsAt;
     validateTimeRange(startsAt, endsAt);
+    if (
+      input.mode &&
+      !(doctor.consultationModes ?? ["in_person"]).includes(input.mode)
+    ) {
+      next(new AppError(400, "Selected consultation mode is not on your profile"));
+      return;
+    }
     if (await hasOverlap(doctor._id, startsAt, endsAt, slot._id)) {
       next(new AppError(409, "Slot overlaps an existing Doctor slot"));
       return;
@@ -234,7 +247,16 @@ export const updateSlot: RequestHandler = async (req, res, next) => {
 
     const updated = await SlotModel.findOneAndUpdate(
       { _id: slot._id, doctor: doctor._id, status: "available" },
-      { $set: { startsAt, endsAt } },
+      {
+        $set: {
+          startsAt,
+          endsAt,
+          ...(input.consultationFee === undefined
+            ? {}
+            : { consultationFee: input.consultationFee }),
+          ...(input.mode === undefined ? {} : { mode: input.mode }),
+        },
+      },
       { returnDocument: "after", runValidators: true },
     );
     if (!updated) {
