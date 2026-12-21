@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "seed:demo": "tsx src/scripts/seed-demo-data.ts",
-    "verify:demo": "tsx src/scripts/verify-demo-data.ts"
+    "verify:demo": "tsx src/scripts/verify-demo-data.ts",
+    "integrate:caresync": "tsx src/scripts/integrate-care-sync.ts"
   },
   "keywords": [],
   "author": "",

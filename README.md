@@ -3,6 +3,28 @@
 CareSync Server is an Express 5 API using TypeScript, Mongoose, MongoDB, Zod,
 Helmet, and Better Auth 1.7.30.
 
+## Project overview
+
+CareSync provides specialist discovery, Better Auth authentication and role
+management, doctor profiles and availability, appointments, SSLCommerz
+sandbox/live payment initiation, medical records, AI symptom assistance,
+analytics, support workflows, and admin management. The live client is at
+<https://caresync-client.vercel.app>.
+
+## Verified local test accounts
+
+The integration setup provisions these accounts in the configured CareSync
+MongoDB database:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@caresync.com` | `Admin@1234` |
+| Doctor/Operator | `doctor@caresync.com` | `Doctor@1234` |
+| Patient | `patient@caresync.com` | `Patient@1234` |
+
+Store production credentials securely; these accounts are intended for
+development/demo environments.
+
 ## Local setup
 
 1. Install dependencies with `pnpm install`.
