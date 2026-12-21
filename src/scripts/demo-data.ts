@@ -108,7 +108,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Dhanmondi, Dhaka",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for preventive heart-health workflows. ${demoDisclaimer}`,
-    image: image("photo-1559839734-2b71ea197ec2", "doctor portrait"),
+    image: image("photo-1584982751601-97dcc096659c", "waist-up doctor portrait"),
   },
   {
     key: "doctor-cardiology-02",
@@ -127,7 +127,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Gulshan, Dhaka",
     languages: ["Bangla", "English", "Hindi"],
     bio: `Demonstration profile for cardiac risk-assessment workflows. ${demoDisclaimer}`,
-    image: image("photo-1612349317150-e413f6a5b16d", "doctor portrait"),
+    image: image("photo-1537368910025-700350fe46c7", "waist-up clinical doctor portrait"),
   },
   {
     key: "doctor-neurology-01",
@@ -146,7 +146,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Uttara, Dhaka",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for neurological-care workflows. ${demoDisclaimer}`,
-    image: image("photo-1659353888633-bc0db91345df", "female doctor portrait"),
+    image: image("photo-1622253692010-333f2da6031d", "waist-up female doctor portrait"),
   },
   {
     key: "doctor-neurology-02",
@@ -165,7 +165,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Chattogram",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for headache and nerve-health workflows. ${demoDisclaimer}`,
-    image: image("photo-1642975967602-653d378f3b5b", "male doctor portrait"),
+    image: image("photo-1559839734-2b71ea197ec2", "waist-up male doctor portrait"),
   },
   {
     key: "doctor-pediatrics-01",
@@ -184,7 +184,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Banani, Dhaka",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for routine child-health workflows. ${demoDisclaimer}`,
-    image: image("photo-1659353886868-753b0c5c5772", "female doctor portrait"),
+    image: image("photo-1612349317150-e413f6a5b16d", "waist-up female doctor portrait"),
   },
   {
     key: "doctor-pediatrics-02",
@@ -203,7 +203,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Sylhet",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for child wellness and development workflows. ${demoDisclaimer}`,
-    image: image("photo-1758691462651-611d730c5272", "female doctor portrait"),
+    image: image("photo-1594824476967-48c8b964273f", "waist-up male doctor portrait"),
   },
   {
     key: "doctor-dermatology-01",
@@ -222,7 +222,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Dhanmondi, Dhaka",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for general skin-health workflows. ${demoDisclaimer}`,
-    image: image("photo-1594824476967-48c8b964273f", "female doctor portrait"),
+    image: image("photo-1659353888633-bc0db91345df", "waist-up female doctor portrait"),
   },
   {
     key: "doctor-dermatology-02",
@@ -241,7 +241,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Rajshahi",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for dermatology-care workflows. ${demoDisclaimer}`,
-    image: image("photo-1758691463626-0ab959babe00", "male doctor portrait"),
+    image: image("photo-1659353886868-753b0c5c5772", "waist-up male doctor portrait"),
   },
   {
     key: "doctor-orthopedics-01",
@@ -260,7 +260,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Gulshan, Dhaka",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for joint and mobility-care workflows. ${demoDisclaimer}`,
-    image: image("photo-1795535061862-d9e942373a61", "doctor portrait"),
+    image: image("photo-1576091160399-112ba8d25d1d", "waist-up clinical doctor portrait"),
   },
   {
     key: "doctor-orthopedics-02",
@@ -279,7 +279,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Khulna",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for rehabilitation workflows. ${demoDisclaimer}`,
-    image: image("photo-1758691461516-7e716e0ca135", "male doctor portrait"),
+    image: image("photo-1527613426441-4da17471b66d", "waist-up male doctor portrait"),
   },
   {
     key: "doctor-general-medicine-01",
@@ -298,7 +298,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Mirpur, Dhaka",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for primary-care workflows. ${demoDisclaimer}`,
-    image: image("photo-1758691463605-f4a3a92d6d37", "doctor portrait"),
+    image: image("photo-1643297654416-05795d62e39c", "waist-up female doctor portrait"),
   },
   {
     key: "doctor-general-medicine-02",
@@ -317,7 +317,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     location: "Barishal",
     languages: ["Bangla", "English"],
     bio: `Demonstration profile for family and preventive-care workflows. ${demoDisclaimer}`,
-    image: image("photo-1637059824899-a441006a6875", "doctor portrait"),
+    image: image("photo-1637059824899-a441006a6875", "waist-up male doctor portrait"),
   },
 ];
 

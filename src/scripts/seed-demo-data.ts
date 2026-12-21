@@ -192,7 +192,9 @@ const getImageUrl = async (
   resolveDemoImageUrl(
     image,
     aspect,
-    current?.imageUrl ?? current?.avatarUrl,
+    current?.avatarSourceUrl === getDemoImageSourceUrl(image)
+      ? current?.imageUrl ?? current?.avatarUrl
+      : undefined,
     filename,
     apiKey,
   );
@@ -271,7 +273,7 @@ const seed = async (): Promise<void> => {
       const avatarUrl = await getImageUrl(
         current,
         doctor.image,
-        "portrait",
+        "landscape",
         `caresync-demo-${doctor.key}.jpg`,
         apiKey,
       );
