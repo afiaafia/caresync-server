@@ -188,13 +188,16 @@ const getImageUrl = async (
   aspect: "portrait" | "landscape",
   filename: string,
   apiKey: string,
+  forceRefresh = false,
 ): Promise<string> =>
   resolveDemoImageUrl(
     image,
     aspect,
-    current?.avatarSourceUrl === getDemoImageSourceUrl(image)
-      ? current?.imageUrl ?? current?.avatarUrl
-      : undefined,
+    forceRefresh
+      ? undefined
+      : current?.avatarSourceUrl === getDemoImageSourceUrl(image)
+        ? current?.imageUrl ?? current?.avatarUrl
+        : undefined,
     filename,
     apiKey,
   );
@@ -276,6 +279,7 @@ const seed = async (): Promise<void> => {
         "landscape",
         `caresync-demo-${doctor.key}.jpg`,
         apiKey,
+        true,
       );
       imageUrls.push(avatarUrl);
 

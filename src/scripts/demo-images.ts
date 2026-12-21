@@ -46,8 +46,9 @@ const downloadSourceImage = async (
     throw new Error("Demo image source is not an approved Unsplash host.");
   }
   url.searchParams.set("fit", "crop");
+  url.searchParams.set("crop", "top");
   url.searchParams.set("w", aspect === "portrait" ? "800" : "1200");
-  url.searchParams.set("h", aspect === "portrait" ? "1000" : "800");
+  url.searchParams.set("h", aspect === "portrait" ? "1000" : "750");
   url.searchParams.set("q", "84");
   url.searchParams.set("fm", "jpg");
 
