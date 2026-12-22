@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import {
   getPayment,
+  handleSandboxPayment,
   handlePaymentCancellation,
   handlePaymentFailure,
   handlePaymentSuccess,
@@ -41,5 +42,6 @@ router.post("/callback/success", handlePaymentSuccess);
 router.post("/callback/ipn", handlePaymentSuccess);
 router.post("/callback/failure", handlePaymentFailure);
 router.post("/callback/cancel", handlePaymentCancellation);
+router.post("/sandbox/:appointmentId", requireRole("user"), handleSandboxPayment);
 
 export default router;

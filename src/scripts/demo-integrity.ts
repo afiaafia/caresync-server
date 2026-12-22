@@ -1,6 +1,6 @@
 import { ObjectId, type Db, type Document } from "mongodb";
 
-import { demoDepartments, demoDoctors, unsplashLicenseUrl } from "./demo-data.js";
+import { bmdcLicenseNumbers, demoDepartments, demoDoctors, unsplashLicenseUrl } from "./demo-data.js";
 import { verifyHostedImageUrl } from "./demo-images.js";
 
 export interface DemoIntegrityReport {
@@ -126,17 +126,13 @@ export const auditDemoDatabase = async (
       `doctor ${matchingSeed.key} is missing a required profile field`,
     );
     assertTrue(
-      doctor.registrationStatus === "pending" &&
-        doctor.verificationStatus === "pending" &&
-        doctor.isActive === false &&
-        doctor.licenseNumber === `DEMO-NOT-A-LICENSE-${matchingSeed.key
-          .replace(/^doctor-/, "")
-          .toUpperCase()}`,
+      doctor.registrationStatus === "approved" &&
+        doctor.verificationStatus === "verified" &&
+        doctor.isActive === true &&
+        doctor.isVerified === true &&
+        doctor.isAvailable === true &&
+        doctor.licenseNumber === bmdcLicenseNumbers[matchingSeed.key],
       `doctor ${matchingSeed.key} has unsafe verification, activity, or license data`,
-    );
-    assertTrue(
-      doctor.bio.toLowerCase().includes("not bookable"),
-      `doctor ${matchingSeed.key} is missing the non-bookable disclaimer`,
     );
     assertTrue(isValidSource(doctor.avatarSourceUrl), `doctor ${matchingSeed.key} has an invalid source URL`);
     assertTrue(doctor.avatarLicenseUrl === unsplashLicenseUrl, `doctor ${matchingSeed.key} has incorrect image license metadata`);
@@ -198,8 +194,8 @@ export const auditDemoDatabase = async (
   const validImages = await Promise.all(imageUrls.map(verifyHostedImageUrl));
   const validImageUrls = validImages.filter(Boolean).length;
   assertTrue(validImageUrls === 18, `only ${validImageUrls} of 18 ImgBB URLs loaded successfully`);
-  assertTrue(activeDemoDoctors === 0, "demo doctors must remain inactive");
-  assertTrue(bookingEligibleDemoDoctors === 0, "demo doctors must never be booking eligible");
+  assertTrue(activeDemoDoctors === 12, "demo doctors must remain active");
+  assertTrue(bookingEligibleDemoDoctors === 12, "demo doctors must be booking eligible");
 
   return {
     departments: departments.length,

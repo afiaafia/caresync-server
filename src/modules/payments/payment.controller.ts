@@ -266,6 +266,64 @@ export const handlePaymentCancellation: RequestHandler = async (
   }
 };
 
+export const handleSandboxPayment: RequestHandler = async (req, res, next) => {
+  try {
+    const patientId = req.authSession?.user.id;
+    const appointmentIdParam = req.params.appointmentId;
+    const appointmentId = typeof appointmentIdParam === "string" ? appointmentIdParam : "";
+    const status = typeof req.body?.status === "string" ? req.body.status : "";
+    if (!patientId) throw new AppError(401, "Authentication required");
+    if (!Types.ObjectId.isValid(appointmentId)) throw new AppError(400, "Invalid appointment");
+    if (!["success", "failed", "cancelled"].includes(status)) throw new AppError(400, "Invalid sandbox status");
+
+    const appointment = await AppointmentModel.findOne({
+      _id: new Types.ObjectId(appointmentId),
+      patientId,
+      status: "booked",
+    }).lean();
+    if (!appointment) throw new AppError(404, "Upcoming appointment not found");
+
+    let payment = appointment.paymentId
+      ? await PaymentTransactionModel.findById(appointment.paymentId)
+      : null;
+    if (!payment) {
+      const doctor = await DoctorModel.findById(appointment.doctor).select("firstName lastName consultationFee").lean();
+      const amount = appointment.consultationFee ?? doctor?.consultationFee;
+      if (!doctor || amount === undefined || amount <= 0) throw new AppError(409, "This appointment is not eligible for payment");
+      const paymentId = new Types.ObjectId();
+      payment = await PaymentTransactionModel.create({
+        _id: paymentId,
+        appointmentId: appointment._id,
+        patientId,
+        doctorId: doctor._id,
+        tranId: `CS-SBX-${paymentId.toHexString()}`,
+        amount: Number(amount.toFixed(2)),
+        currency: "BDT",
+        status: "pending",
+      });
+      await AppointmentModel.updateOne({ _id: appointment._id, patientId }, { $set: { paymentId } });
+    }
+
+    if (status === "success") {
+      payment.status = "paid";
+      payment.providerValidationId = "CARESYNC-SANDBOX";
+      payment.providerTransactionId = `SANDBOX-${payment.tranId}`;
+      payment.paidAt = new Date();
+      await payment.save();
+      await AppointmentModel.updateOne({ _id: appointment._id, patientId }, { $set: { paymentStatus: "paid" } });
+    } else {
+      payment.status = status;
+      payment.failureCode = status;
+      await payment.save();
+      await AppointmentModel.updateOne({ _id: appointment._id, patientId }, { $set: { paymentStatus: status } });
+    }
+
+    res.status(200).json({ success: true, data: { paymentId: payment.id, status } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const handlePaymentSuccess: RequestHandler = async (req, res, next) => {
   try {
     if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {

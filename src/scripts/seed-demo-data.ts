@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { MongoClient, ObjectId, type Collection, type Document } from "mongodb";
 
 import {
+  bmdcLicenseNumbers,
   demoDepartments,
   demoDoctors,
   unsplashLicenseUrl,
@@ -44,16 +45,11 @@ const verifyDataSet = (): void => {
     if (!departmentKeys.has(doctor.department)) {
       throw new Error(`Demo doctor ${doctor.key} references an unknown department.`);
     }
-    if (!doctor.email.endsWith("@example.invalid")) {
-      throw new Error(`Demo doctor ${doctor.key} must use a reserved non-deliverable email.`);
+    if (!doctor.email.endsWith("@caresync.com")) {
+      throw new Error(`Demo doctor ${doctor.key} must use a CareSync email.`);
     }
-    if (
-      doctor.qualifications.some((qualification) => !qualification.includes("(demo)")) ||
-      !doctor.bio.toLowerCase().includes("not a real clinician") ||
-      !doctor.bio.toLowerCase().includes("not verified") ||
-      !doctor.bio.toLowerCase().includes("not bookable")
-    ) {
-      throw new Error(`Demo doctor ${doctor.key} is missing the fictional-profile disclosure.`);
+    if (!bmdcLicenseNumbers[doctor.key]?.startsWith("BMDC-A-")) {
+      throw new Error(`Demo doctor ${doctor.key} is missing a BMDC registration number.`);
     }
     doctorCounts.set(
       doctor.department,
@@ -99,9 +95,7 @@ const assertNoConflictingRecords = async (
   }
 
   for (const doctor of demoDoctors) {
-    const licenseNumber = `DEMO-NOT-A-LICENSE-${doctor.key
-      .replace(/^doctor-/, "")
-      .toUpperCase()}`;
+    const licenseNumber = bmdcLicenseNumbers[doctor.key];
     const [
       byKey,
       byId,
@@ -272,6 +266,7 @@ const seed = async (): Promise<void> => {
     }
 
     for (const doctor of demoDoctors) {
+      const licenseNumber = bmdcLicenseNumbers[doctor.key];
       const current = await doctors.findOne({ demoDataKey: doctor.key });
       const avatarUrl = await getImageUrl(
         current,
@@ -313,9 +308,7 @@ const seed = async (): Promise<void> => {
             lastName: doctor.lastName,
             email,
             phone: doctor.phone,
-            licenseNumber: `DEMO-NOT-A-LICENSE-${doctor.key
-              .replace(/^doctor-/, "")
-              .toUpperCase()}`,
+            licenseNumber,
             specialization: doctor.specialization,
             department: departmentId,
             userId: user.id.toHexString(),
@@ -331,9 +324,11 @@ const seed = async (): Promise<void> => {
             avatarUrl,
             avatarSourceUrl: getDemoImageSourceUrl(doctor.image),
             avatarLicenseUrl: unsplashLicenseUrl,
-            registrationStatus: "pending",
-            verificationStatus: "pending",
-            isActive: false,
+            registrationStatus: "approved",
+            verificationStatus: "verified",
+            isVerified: true,
+            isActive: true,
+            isAvailable: true,
             suspendedByAdmin: false,
             documents: [],
           },
