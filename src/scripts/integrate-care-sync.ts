@@ -69,23 +69,42 @@ const ensureDoctorLink = async (
 ) => {
   const db = nativeClient.db("caresync");
   const doctors = db.collection("doctors");
-  const doctor = await doctors.findOne({
-    isDemo: false,
+  const departments = db.collection("departments");
+  let department = await departments.findOne({ isActive: true });
+  if (!department) {
+    const departmentResult = await departments.insertOne({
+      name: "General Medicine",
+      slug: "general-medicine",
+      description: "General medical consultations.",
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    department = { _id: departmentResult.insertedId };
+  }
+  const demoProfile = {
+    firstName: "CareSync",
+    lastName: "Demo Doctor",
+    email: "doctor@caresync.com",
+    phone: "+880000000000",
+    licenseNumber: "DEMO-CARESYNC-DOCTOR",
+    specialization: "General Medicine",
+    department: department._id,
+    userId: doctorUserId,
+    isDemo: true,
     isActive: true,
     registrationStatus: "approved",
     verificationStatus: "verified",
-  });
-  if (!doctor) {
-    throw new Error("No eligible real doctor profile found for the Doctor account.");
-  }
+    consultationFee: 1500,
+    consultationModes: ["online", "in_person"],
+  };
   await doctors.updateOne(
-    { _id: doctor._id },
+    { email: "doctor@caresync.com" },
     {
-      $set: {
-        userId: doctorUserId,
-        email: "doctor@caresync.com",
-      },
+      $set: demoProfile,
+      $setOnInsert: { createdAt: new Date(), updatedAt: new Date() },
     },
+    { upsert: true },
   );
 };
 

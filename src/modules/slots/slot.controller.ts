@@ -11,13 +11,17 @@ import type {
   SlotAvailabilityQuery,
   UpdateSlotInput,
 } from "./slot.validation.js";
+import { ensureOwnDoctorProfile } from "../doctors/ensure-own-profile.js";
 
-const operatorDoctor = (userId: string, email?: string | null) =>
-  DoctorModel.findOne({
+const operatorDoctor = async (userId: string, email?: string | null, name?: string | null) => {
+  const ensured = await ensureOwnDoctorProfile(userId, email, name);
+  return DoctorModel.findOne({
+    _id: ensured._id,
     ...(email ? { $or: [{ userId }, { email }] } : { userId }),
     isActive: true,
     ...APPROVED_DOCTOR_FILTER,
   }).select("_id consultationFee consultationModes");
+};
 
 const validateTimeRange = (startsAt: Date, endsAt: Date): void => {
   if (startsAt <= new Date()) {
@@ -106,6 +110,7 @@ export const listOwnSlotAvailability: RequestHandler = async (
     const ownDoctor = await operatorDoctor(
       req.authSession!.user.id,
       req.authSession!.user.email,
+      req.authSession!.user.name,
     );
     if (!ownDoctor) {
       next(new AppError(404, "Doctor profile not found"));
@@ -150,6 +155,7 @@ export const listOwnSlots: RequestHandler = async (req, res, next) => {
     const doctor = await operatorDoctor(
       req.authSession!.user.id,
       req.authSession!.user.email,
+      req.authSession!.user.name,
     );
     if (!doctor) {
       next(new AppError(404, "Doctor profile not found"));
@@ -170,6 +176,7 @@ export const createSlot: RequestHandler = async (req, res, next) => {
     const doctor = await operatorDoctor(
       req.authSession!.user.id,
       req.authSession!.user.email,
+      req.authSession!.user.name,
     );
     if (!doctor) {
       next(new AppError(404, "Doctor profile not found"));
@@ -213,6 +220,7 @@ export const updateSlot: RequestHandler = async (req, res, next) => {
     const doctor = await operatorDoctor(
       req.authSession!.user.id,
       req.authSession!.user.email,
+      req.authSession!.user.name,
     );
     if (!doctor) {
       next(new AppError(404, "Doctor profile not found"));
@@ -279,6 +287,7 @@ export const deleteSlot: RequestHandler = async (req, res, next) => {
     const doctor = await operatorDoctor(
       req.authSession!.user.id,
       req.authSession!.user.email,
+      req.authSession!.user.name,
     );
     if (!doctor) {
       next(new AppError(404, "Doctor profile not found"));

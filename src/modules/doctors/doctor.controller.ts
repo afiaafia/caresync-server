@@ -16,6 +16,7 @@ import type {
   DoctorRegistrationInput,
   UpdateDoctorProfileInput,
 } from "./doctor.validation.js";
+import { ensureOwnDoctorProfile } from "./ensure-own-profile.js";
 
 const publicDoctorFields =
   "firstName lastName specialization professionalTitle qualifications department licenseNumber yearsOfExperience consultationFee consultationModes clinicAffiliation languages bio location avatarUrl phone";
@@ -366,16 +367,34 @@ export const getOwnDoctorProfile: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    const profile = await DoctorModel.findOne({ userId }).populate(
+    const profile = await ensureOwnDoctorProfile(
+      userId,
+      req.authSession?.user.email,
+      req.authSession?.user.name,
+    );
+    await profile.populate(
       "department",
       "name slug",
     );
 
-    if (!profile) {
-      next(new AppError(404, "Doctor profile not found"));
+    res.status(200).json({ success: true, data: profile });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const ensureOwnDoctorProfileController: RequestHandler = async (req, res, next) => {
+  try {
+    const userId = req.authSession?.user.id;
+    if (!userId) {
+      next(new AppError(401, "Authentication required"));
       return;
     }
-
+    const profile = await ensureOwnDoctorProfile(
+      userId,
+      req.authSession?.user.email,
+      req.authSession?.user.name,
+    );
     res.status(200).json({ success: true, data: profile });
   } catch (error) {
     next(error);

@@ -6,6 +6,7 @@ import { validate } from "../../middlewares/validate.js";
 import { listPublicDoctorAvailability } from "../slots/slot.controller.js";
 import {
   approveDoctorRegistration,
+  ensureOwnDoctorProfileController,
   getFeaturedDoctors,
   getDoctor,
   getOwnDoctorProfile,
@@ -76,6 +77,7 @@ router.post(
   rejectDoctorRegistration,
 );
 router.get("/me", requireRole("operator"), getOwnDoctorProfile);
+router.post("/me/ensure", requireRole("operator"), ensureOwnDoctorProfileController);
 router.post(
   "/me/documents",
   requireRole("user", "operator"),
