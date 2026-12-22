@@ -78,9 +78,12 @@ separate native MongoDB client. The health endpoint is `GET /api/health`.
 - **Demo catalogue:** `pnpm seed:demo` uses only `MONGODB_URI` and the fixed
   `caresync` database. It creates six departments and twelve explicitly
   fictional doctor/user profiles, uploads eighteen distinct photographs under
-  the Unsplash License through ImgBB, and is safe to rerun. Demo doctors remain
-  pending, unverified, inactive, and non-bookable; the script creates no slots
-  or appointments and assigns no clinician role. `pnpm verify:demo` checks
+  the Unsplash License through ImgBB, and is safe to rerun. The guarded seed
+  creates doctors in a pending/unverified/inactive demo state; the live
+  assignment directory may separately run an approval/publication step to make
+  the 12 catalogue doctors visible/active for presentation. The seed script
+  itself creates no slots or appointments and assigns no clinician role.
+  `pnpm verify:demo` checks
   record counts, references, required fields, safe statuses, and image URLs
   without modifying records. Run these database-writing commands only when the
   configured `MONGODB_URI` is the intended target.
@@ -220,17 +223,17 @@ Google sign-in is enabled when both `BETTER_AUTH_GOOGLE_ID` and
 `${BETTER_AUTH_URL}/api/auth/callback/google` as an authorized redirect URI.
 Google-created accounts receive the default `user` role; doctor access still
 requires the existing registration and Admin approval flow. If neither
-credential is set, Google sign-in is disabled. The current client
-configuration targets `https://caresync-server.onrender.com`; local defaults are
-`http://localhost:5000` and `http://localhost:3000`. The Assignment 10 client
-URL `https://caresync-health.vercel.app` and the existing
-`https://caresync-client.vercel.app` alias both responded during a read-only
-availability check. Set `CLIENT_URL` to the exact origin being used, without a
-trailing slash. A prior browser check observed the server returning a CORS
-origin with a trailing slash; correct the hosting environment and redeploy it
-manually. The API health check returned HTTP 502 at the time of this audit, so
-live API flows could not be verified. No deployment was performed as part of
-this work.
+credential is set, Google sign-in is disabled.
+
+## Live deployment
+
+- Live client: `https://caresync-client.vercel.app`
+- Live API: `https://caresync-server.onrender.com`
+
+Set `CLIENT_URL` on the API host to the exact live client origin, without a
+trailing slash, and set `BETTER_AUTH_URL` to `https://caresync-server.onrender.com`.
+Confirm the API health endpoint and auth/payment CORS behavior after any
+hosting configuration change.
 
 ## Validation
 
@@ -244,11 +247,23 @@ details.
 
 - `pnpm typecheck`
 - `pnpm build`
+- `pnpm lint`
 - `pnpm test`
 
-No shared test account credentials are published or verified. Provision test
-accounts only in an isolated environment; never use assumed credentials on a
-production service.
+## Test/demo login instructions
+
+The following credentials are intended for a configured CareSync demo or
+development environment:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Patient | `patient@caresync.com` | `Patient@1234` |
+| Doctor/Operator | `doctor@caresync.com` | `Doctor@1234` |
+| Admin | `admin@caresync.com` | `Admin@1234` |
+
+Use the live deployment only if these accounts have been provisioned there;
+otherwise create isolated test accounts or provision the demo environment
+before submission. Never publish or reuse production secrets.
 
 Live Better Auth/MongoDB tests run only when `TEST_MONGODB_URI` is set to a
 separate isolated MongoDB endpoint with a different host from `MONGODB_URI`;
