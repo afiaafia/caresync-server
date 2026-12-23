@@ -28,6 +28,7 @@ import {
   getDoctorDocument,
   uploadDoctorDocument,
 } from "./upload.controller.js";
+import { getOperatorAnalytics } from "../analytics/analytics.controller.js";
 import {
   getDemoDoctor,
   getFeaturedDemoDoctors,
@@ -77,6 +78,7 @@ router.post(
   rejectDoctorRegistration,
 );
 router.get("/me", requireRole("operator"), getOwnDoctorProfile);
+router.get("/me/analytics", requireRole("operator"), getOperatorAnalytics);
 router.post("/me/ensure", requireRole("operator"), ensureOwnDoctorProfileController);
 router.post(
   "/me/documents",

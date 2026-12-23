@@ -24,6 +24,7 @@ router.get(
   validate(slotAvailabilityQuerySchema, "query"),
   listOwnSlotAvailability,
 );
+router.get("/me", requireRole("operator"), listOwnSlots);
 router.get("/mine", requireRole("operator"), listOwnSlots);
 router.post(
   "/",
