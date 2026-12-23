@@ -114,7 +114,6 @@ export const bookAppointment: RequestHandler = async (req, res, next) => {
 
     const doctor = await DoctorModel.findOne({
       _id: slot.doctor,
-      isDemo: { $ne: true },
       isActive: true,
       ...APPROVED_DOCTOR_FILTER,
     }).select("consultationFee");

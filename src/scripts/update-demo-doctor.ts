@@ -78,7 +78,7 @@ const updateDemoDoctor = async (): Promise<void> => {
         : "General Medicine",
       department,
       userId,
-      isDemo: true,
+      isDemo: false,
       isActive: true,
       registrationStatus: "approved",
       verificationStatus: "verified",

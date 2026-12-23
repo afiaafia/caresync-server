@@ -91,7 +91,7 @@ const ensureDoctorLink = async (
     specialization: "General Medicine",
     department: department._id,
     userId: doctorUserId,
-    isDemo: true,
+    isDemo: false,
     isActive: true,
     registrationStatus: "approved",
     verificationStatus: "verified",
