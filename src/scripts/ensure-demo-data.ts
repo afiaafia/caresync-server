@@ -9,7 +9,7 @@ import { seedDemoData } from "./seed-demo-data.js";
 
 const accounts = [
   { name: "CareSync Administrator", email: "admin@caresync.com", password: "Admin@1234", role: "admin" },
-  { name: "CareSync Patient", email: "patient@caresync.com", password: "Patient@1234", role: "user" },
+  { name: "CareSync Patient", email: "patient@caresync.com", password: "Password123!", role: "user" },
   { name: "CareSync Demo Doctor", email: "doctor@caresync.com", password: "Doctor@1234", role: "operator" },
 ] as const;
 
@@ -17,9 +17,7 @@ export const ensureDemoData = async (): Promise<void> => {
   await connectAuthDatabase();
   const authDb = authMongoClient.db("caresync");
   const patientExists = await authDb.collection("user").findOne({ email: "patient@caresync.com" });
-  if (patientExists) return;
-
-  await seedDemoData();
+  if (!patientExists) await seedDemoData();
   const auth = getAuth();
 
   for (const account of accounts) {
@@ -37,6 +35,31 @@ export const ensureDemoData = async (): Promise<void> => {
           password: account.password,
           role: account.role,
         },
+      });
+      existing = await authDb.collection("user").findOne({ email: account.email });
+    }
+
+    if (!existing) throw new Error(`Demo account ${account.email} was not created.`);
+    const userId = String(existing.id ?? existing._id);
+    const authContext = await auth.$context;
+    const password = await (authContext.password.hash as (password: string) => Promise<string>)(account.password);
+    const credentialAccount = await authDb.collection("account").findOne({
+      providerId: "credential",
+      userId,
+    });
+    if (credentialAccount) {
+      await authDb.collection("account").updateOne(
+        { _id: credentialAccount._id },
+        { $set: { password, accountId: userId, updatedAt: new Date() } },
+      );
+    } else {
+      await authDb.collection("account").insertOne({
+        accountId: userId,
+        providerId: "credential",
+        userId,
+        password,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
     }
   }
