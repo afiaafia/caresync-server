@@ -1,10 +1,9 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { fromNodeHeaders } from "better-auth/node";
 
 import { env } from "./config/env.js";
-import { getAuthHandler, getAuthSession } from "./lib/auth.js";
+import { authMongoClient, getAuthHandler } from "./lib/auth.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
 import appointmentRoutes from "./modules/appointments/appointment.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
@@ -44,8 +43,66 @@ app.use(
 
 app.get("/api/auth/get-session", async (req, res, next) => {
   try {
-    const session = await getAuthSession(fromNodeHeaders(req.headers));
-    res.status(200).json(session);
+    const authorization = req.headers.authorization;
+    const bearer = authorization?.toLowerCase().startsWith("bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const rawCookie = (req.headers.cookie ?? "")
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) =>
+        part.startsWith("__Secure-better-auth.session_token=") ||
+        part.startsWith("better-auth.session_token="),
+      );
+    const cookieToken = rawCookie
+      ? decodeURIComponent(rawCookie.slice(rawCookie.indexOf("=") + 1))
+      : "";
+    const candidates = [
+      ...new Set([
+        bearer,
+        bearer.split(".")[0],
+        cookieToken,
+        cookieToken.split(".")[0],
+      ]),
+    ].filter(Boolean);
+    const db = authMongoClient.db("caresync");
+    const session = await db.collection("session").findOne({
+      token: { $in: candidates },
+    });
+    res.setHeader("x-session-found", session ? "true" : "false");
+    if (!session || (session.expiresAt instanceof Date && session.expiresAt <= new Date())) {
+      res.status(200).json(null);
+      return;
+    }
+    const userId = String(session.userId);
+    const user = await db.collection("user").findOne(({
+      $or: [{ id: userId }, { _id: userId }],
+    } as never));
+    res.setHeader("x-user-found", user ? "true" : "false");
+    if (!user) {
+      res.status(200).json(null);
+      return;
+    }
+    res.status(200).json({
+      session: {
+        id: String(session.id ?? session._id),
+        token: String(session.token),
+        userId,
+        expiresAt: session.expiresAt,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+      },
+      user: {
+        id: userId,
+        name: String(user.name ?? ""),
+        email: String(user.email ?? ""),
+        emailVerified: Boolean(user.emailVerified),
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        image: typeof user.image === "string" ? user.image : null,
+        role: user.role,
+      },
+    });
   } catch (error) {
     next(error);
   }
