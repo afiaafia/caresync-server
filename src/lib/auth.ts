@@ -27,10 +27,11 @@ const createAuth = () =>
     account: {
       accountLinking: {
         enabled: true,
-        trustedProviders: ["google"],
+        trustedProviders: ["google", "email-password"],
         allowDifferentEmails: true,
         requireLocalEmailVerified: false,
         disableImplicitLinking: false,
+        updateUserInfoOnLink: true,
       },
     },
     user: { changeEmail: { enabled: true } },
@@ -53,6 +54,7 @@ const createAuth = () =>
             google: {
               clientId: env.BETTER_AUTH_GOOGLE_ID,
               clientSecret: env.BETTER_AUTH_GOOGLE_SECRET,
+              overrideUserInfoOnSignIn: true,
             },
           },
         }
@@ -182,7 +184,12 @@ export const getAuthHandler = (): ReturnType<typeof toNodeHandler> => {
               "https://caresync-client.vercel.app",
             ]);
             if (allowedRedirectOrigins.has(redirectUrl.origin)) {
-              redirectUrl.searchParams.set("token", token);
+              const sessionToken =
+                decodeURIComponent(token).split(".")[0] ?? "";
+              redirectUrl.searchParams.set(
+                "token",
+                sessionToken,
+              );
               res.setHeader("location", redirectUrl.toString());
             }
           } catch {
