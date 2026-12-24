@@ -75,6 +75,9 @@ const doctorAggregation = async (doctorId?: Types.ObjectId) => {
         ratedAppointments: {
           $sum: { $cond: [{ $isNumber: "$patientRating" }, 1, 0] },
         },
+        completedAppointments: {
+          $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] },
+        },
       },
     },
     {
@@ -102,6 +105,7 @@ const doctorAggregation = async (doctorId?: Types.ObjectId) => {
         totalRevenue: 1,
         averagePatientRating: { $round: [{ $ifNull: ["$averagePatientRating", 0] }, 2] },
         ratedAppointments: 1,
+        completedAppointments: 1,
       },
     },
     { $sort: { totalRevenue: -1 } },
@@ -123,15 +127,72 @@ export const getOperatorAnalytics: RequestHandler = async (req, res, next) => {
     }
 
     const [stats] = await doctorAggregation(doctor._id);
+    const monthlyStats = await AppointmentModel.aggregate([
+      { $match: { doctor: doctor._id } },
+      {
+        $lookup: {
+          from: PaymentTransactionModel.collection.name,
+          localField: "_id",
+          foreignField: "appointmentId",
+          as: "payment",
+        },
+      },
+      {
+        $addFields: {
+          paidAmount: {
+            $sum: {
+              $map: {
+                input: {
+                  $filter: {
+                    input: "$payment",
+                    as: "transaction",
+                    cond: { $eq: ["$$transaction.status", "paid"] },
+                  },
+                },
+                as: "transaction",
+                in: "$$transaction.amount",
+              },
+            },
+          },
+        },
+      },
+      {
+        $group: {
+          _id: { year: { $year: "$startsAt" }, month: { $month: "$startsAt" } },
+          appointments: { $sum: 1 },
+          revenue: { $sum: "$paidAmount" },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          month: {
+            $dateToString: {
+              format: "%Y-%m",
+              date: {
+                $dateFromParts: { year: "$_id.year", month: "$_id.month", day: 1 },
+              },
+            },
+          },
+          appointments: 1,
+          revenue: 1,
+        },
+      },
+      { $sort: { month: 1 } },
+    ]);
     res.status(200).json({
       success: true,
-      data: stats ?? {
-        totalAppointments: 0,
-        monthlyAppointmentVolume: 0,
-        totalRevenue: 0,
-        averagePatientRating: 0,
-        ratedAppointments: 0,
-      },
+      data: stats
+        ? { ...stats, monthlyStats }
+        : {
+            totalAppointments: 0,
+            monthlyAppointmentVolume: 0,
+            totalRevenue: 0,
+            averagePatientRating: 0,
+            ratedAppointments: 0,
+            completedAppointments: 0,
+            monthlyStats,
+          },
     });
   } catch (error) {
     next(error);

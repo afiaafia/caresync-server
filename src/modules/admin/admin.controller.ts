@@ -30,9 +30,22 @@ export const listUsers: RequestHandler = async (req, res, next) => {
       },
     });
 
+    const doctors = await DoctorModel.find({}).select("userId email imageUrl").lean();
+    const docImgByUser = new Map<string, string>();
+    for (const d of doctors) {
+      if (d.imageUrl) {
+        if (d.userId) docImgByUser.set(String(d.userId), d.imageUrl);
+        if (d.email) docImgByUser.set(String(d.email).toLowerCase(), d.imageUrl);
+      }
+    }
+    const enrichedUsers = result.users.map((u) => ({
+      ...u,
+      image: u.image || docImgByUser.get(String(u.id)) || docImgByUser.get(String(u.email ?? "").toLowerCase()) || null,
+    }));
+
     res.status(200).json({
       success: true,
-      data: result.users,
+      data: enrichedUsers,
       pagination: {
         page: query.page,
         limit: query.limit,
