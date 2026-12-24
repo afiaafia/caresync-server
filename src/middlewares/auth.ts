@@ -15,8 +15,13 @@ declare global {
   }
 }
 
-const loadSession = async (req: Request): Promise<AuthSession | null> =>
-  getAuthSession(fromNodeHeaders(req.headers));
+const loadSession = async (req: Request): Promise<AuthSession | null> => {
+  const headers = fromNodeHeaders(req.headers);
+  if (req.headers.authorization && !headers.has("authorization")) {
+    headers.set("authorization", req.headers.authorization);
+  }
+  return getAuthSession(headers);
+};
 
 export const requireAuth: RequestHandler = async (req, _res, next) => {
   try {

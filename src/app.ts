@@ -22,10 +22,22 @@ const app = express();
 
 app.use(helmet());
 
+const allowedOrigins = new Set([
+  env.CLIENT_URL,
+  "https://caresync-client.vercel.app",
+]);
+
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Origin is not allowed by CORS"));
+    },
     credentials: true,
+    exposedHeaders: ["set-auth-token"],
   })
 );
 

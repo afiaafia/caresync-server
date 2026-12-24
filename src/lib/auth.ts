@@ -32,7 +32,11 @@ const createAuth = () =>
 
     database: mongodbAdapter(authDatabase),
 
-    trustedOrigins: [env.CLIENT_URL, "https://vercel.app", "http://localhost:3000"].filter(Boolean),
+    trustedOrigins: [
+      env.CLIENT_URL,
+      "https://caresync-client.vercel.app",
+      "http://localhost:3000",
+    ].filter((origin, index, origins) => Boolean(origin) && origins.indexOf(origin) === index),
 
     ...(env.BETTER_AUTH_GOOGLE_ID && env.BETTER_AUTH_GOOGLE_SECRET
       ? {
