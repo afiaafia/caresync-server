@@ -124,12 +124,14 @@ export const getAuthSession = async (headers: Headers) => {
   if (!session || (session.expiresAt instanceof Date && session.expiresAt <= new Date())) return null;
 
   const userId = String(session.userId);
-  const user = await authDatabase.collection("user").findOne({
+  const userFilter = {
     $or: [
       { id: userId },
+      { _id: userId },
       ...(ObjectId.isValid(userId) ? [{ _id: new ObjectId(userId) }] : []),
     ],
-  });
+  };
+  const user = await authDatabase.collection("user").findOne(userFilter as never);
   if (!user) return null;
 
   return {
