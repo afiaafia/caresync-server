@@ -25,6 +25,7 @@ const createAuth = () =>
   betterAuth({
     appName: "CareSync",
     account: { accountLinking: { enabled: true, trustedProviders: ["google"], allowDifferentEmails: true } },
+    user: { changeEmail: { enabled: true } },
 
     baseURL: env.BETTER_AUTH_URL,
 
@@ -74,6 +75,39 @@ export const getAuthSession = (headers: Headers) =>
   getAuth().api.getSession({ headers });
 
 export const getAuthHandler = (): ReturnType<typeof toNodeHandler> => {
-  authHandler ??= toNodeHandler(getAuth());
+  if (!authHandler) {
+    const nodeHandler = toNodeHandler(getAuth());
+    authHandler = ((req, res) => {
+      const isGoogleCallback =
+        req.url?.includes("/api/auth/callback/google") === true;
+      if (!isGoogleCallback) return nodeHandler(req, res);
+
+      const originalEnd = res.end.bind(res);
+      res.end = ((...args: Parameters<typeof res.end>) => {
+        const tokenHeader = res.getHeader("set-auth-token");
+        const locationHeader = res.getHeader("location");
+        const token = typeof tokenHeader === "string" ? tokenHeader : "";
+        const location = typeof locationHeader === "string" ? locationHeader : "";
+
+        if (token && location) {
+          try {
+            const redirectUrl = new URL(location);
+            const allowedRedirectOrigins = new Set([
+              env.CLIENT_URL,
+              "https://caresync-client.vercel.app",
+            ]);
+            if (allowedRedirectOrigins.has(redirectUrl.origin)) {
+              redirectUrl.searchParams.set("token", token);
+              res.setHeader("location", redirectUrl.toString());
+            }
+          } catch {
+            // Leave non-URL redirect targets unchanged.
+          }
+        }
+        return originalEnd(...args);
+      }) as typeof res.end;
+      return nodeHandler(req, res);
+    }) as ReturnType<typeof toNodeHandler>;
+  }
   return authHandler;
 };
