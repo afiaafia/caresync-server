@@ -33,9 +33,10 @@ export const listUsers: RequestHandler = async (req, res, next) => {
     const doctors = await DoctorModel.find({}).select("userId email imageUrl").lean();
     const docImgByUser = new Map<string, string>();
     for (const d of doctors) {
-      if (d.imageUrl) {
-        if (d.userId) docImgByUser.set(String(d.userId), d.imageUrl);
-        if (d.email) docImgByUser.set(String(d.email).toLowerCase(), d.imageUrl);
+      const dImg = (d as Record<string, unknown>).imageUrl as string | undefined;
+      if (dImg) {
+        if (d.userId) docImgByUser.set(String(d.userId), dImg);
+        if (d.email) docImgByUser.set(String(d.email).toLowerCase(), dImg);
       }
     }
     const enrichedUsers = result.users.map((u) => ({
