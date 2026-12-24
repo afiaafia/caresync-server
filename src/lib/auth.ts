@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { bearer } from "better-auth/plugins";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { toNodeHandler } from "better-auth/node";
 import { MongoClient } from "mongodb";
@@ -44,7 +45,7 @@ const createAuth = () =>
         }
       : {}),
 
-    plugins: [authRolePlugin, passwordPolicyPlugin],
+    plugins: [bearer(), authRolePlugin, passwordPolicyPlugin],
 
     emailAndPassword: {
       enabled: true,
