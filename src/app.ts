@@ -1,9 +1,10 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { fromNodeHeaders } from "better-auth/node";
 
 import { env } from "./config/env.js";
-import { getAuthHandler } from "./lib/auth.js";
+import { getAuthHandler, getAuthSession } from "./lib/auth.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
 import appointmentRoutes from "./modules/appointments/appointment.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
@@ -40,6 +41,15 @@ app.use(
     exposedHeaders: ["set-auth-token"],
   })
 );
+
+app.get("/api/auth/get-session", async (req, res, next) => {
+  try {
+    const session = await getAuthSession(fromNodeHeaders(req.headers));
+    res.status(200).json(session);
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Better Auth must run before express.json().
 app.all("/api/auth/*splat", (req, res, next) => {
