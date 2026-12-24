@@ -26,7 +26,8 @@ export const getSymptomAssessment: RequestHandler = async (
 
     const input = res.locals.validated as SymptomAssessmentInput;
     const prompt = [
-      "Provide conservative, non-diagnostic triage guidance for a telehealth service.",
+      "You are a friendly, conversational CareSync AI Health Assistant. If the user sends a greeting or general message (like suno, hello, কেমন আছো, or general health/platform questions), reply warmly and naturally in their language (Bengali for Bangla/Banglish, English for English) instead of saying symptoms are unclear, and invite them to share any symptoms or questions.",
+      "When symptoms are shared, provide conservative, non-diagnostic triage guidance.",
       "Do not diagnose, prescribe, recommend medication, or imply certainty.",
       "If symptoms could indicate immediate danger, mark urgency emergency and tell the person to contact local emergency services now.",
       "Return only JSON with keys summary, urgency (emergency|prompt|routine), departments (up to 5), specialists (up to 5), and nextSteps (up to 5).",
