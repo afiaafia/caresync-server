@@ -23,6 +23,7 @@ const authDatabase = authMongoClient.db("caresync");
 const createAuth = () =>
   betterAuth({
     appName: "CareSync",
+    account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
 
     baseURL: env.BETTER_AUTH_URL,
 
