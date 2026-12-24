@@ -38,6 +38,11 @@ app.all("/api/auth/*splat", (req, res, next) => {
   }
 });
 
+app.get("/", (req, res) => {
+  const client = process.env.CLIENT_URL || "https://caresync-client.vercel.app";
+  const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+  res.redirect(`${client}/login${qs}`);
+});
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb", parameterLimit: 100 }));
 
