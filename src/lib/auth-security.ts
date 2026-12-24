@@ -4,14 +4,12 @@ export const authSessionOptions = (isProduction: boolean) => ({
     updateAge: 60 * 60 * 24,
   },
   advanced: {
-    database: {
-      generateId: "uuid" as const,
-    },
     useSecureCookies: isProduction,
     defaultCookieAttributes: {
-      httpOnly: true,
+      sameSite: isProduction ? ("none" as const) : ("lax" as const),
       secure: isProduction,
-      sameSite: "lax" as const,
+      httpOnly: true,
+      path: "/",
     },
   },
 });

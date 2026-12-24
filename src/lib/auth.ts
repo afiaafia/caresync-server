@@ -30,7 +30,7 @@ const createAuth = () =>
 
     database: mongodbAdapter(authDatabase),
 
-    trustedOrigins: [env.CLIENT_URL],
+    trustedOrigins: [env.CLIENT_URL, "https://vercel.app", "http://localhost:3000"].filter(Boolean),
 
     ...(env.BETTER_AUTH_GOOGLE_ID && env.BETTER_AUTH_GOOGLE_SECRET
       ? {
