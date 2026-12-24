@@ -72,7 +72,6 @@ export const updateDoctorProfileSchema = z
     lastName: doctorProfileFields.lastName.optional(),
     phone: doctorProfileFields.phone.optional(),
     specialization: doctorProfileFields.specialization.optional(),
-    licenseNumber: z.string().trim().min(1).max(64).optional(),
     professionalTitle: doctorProfileFields.professionalTitle.optional(),
     qualifications: doctorProfileFields.qualifications.optional(),
     departmentId: doctorProfileFields.departmentId.optional(),

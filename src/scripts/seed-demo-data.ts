@@ -46,8 +46,8 @@ const verifyDataSet = (): void => {
     if (!departmentKeys.has(doctor.department)) {
       throw new Error(`Demo doctor ${doctor.key} references an unknown department.`);
     }
-    if (!doctor.email.endsWith("@caresync.com")) {
-      throw new Error(`Demo doctor ${doctor.key} must use a CareSync email.`);
+    if (!doctor.email.endsWith("@example.invalid")) {
+      throw new Error(`Demo doctor ${doctor.key} must use an example.invalid email.`);
     }
     if (!bmdcLicenseNumbers[doctor.key]?.startsWith("BMDC-A-")) {
       throw new Error(`Demo doctor ${doctor.key} is missing a BMDC registration number.`);

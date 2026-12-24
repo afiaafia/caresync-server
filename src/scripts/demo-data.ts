@@ -102,13 +102,13 @@ export const bmdcLicenseNumbers: Record<string, string> = {
   "doctor-general-medicine-02": "BMDC-A-57013",
 };
 
-export const demoDoctors: DemoDoctorSeed[] = [
+export const demoDoctorsSeed: DemoDoctorSeed[] = [
   {
     key: "doctor-cardiology-01",
     department: "cardiology",
     firstName: "Amina",
     lastName: "Rahman",
-    email: "care+cardiology01@caresync.com",
+    email: "care+cardiology01@example.invalid",
     phone: "+8801711000001",
     professionalTitle: "Consultant Cardiologist",
     specialization: "Preventive and General Cardiology",
@@ -127,7 +127,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "cardiology",
     firstName: "Farhan",
     lastName: "Kabir",
-    email: "care+cardiology02@caresync.com",
+    email: "care+cardiology02@example.invalid",
     phone: "+8801711000002",
     professionalTitle: "Consultant Cardiologist",
     specialization: "Cardiac Risk Assessment",
@@ -146,7 +146,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "neurology",
     firstName: "Nusrat",
     lastName: "Jahan",
-    email: "care+neurology01@caresync.com",
+    email: "care+neurology01@example.invalid",
     phone: "+8801811000003",
     professionalTitle: "Senior Consultant Neurologist",
     specialization: "General Neurology",
@@ -165,7 +165,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "neurology",
     firstName: "Rafiq",
     lastName: "Hasan",
-    email: "care+neurology02@caresync.com",
+    email: "care+neurology02@example.invalid",
     phone: "+8801811000004",
     professionalTitle: "Consultant Neurologist",
     specialization: "Headache and Nerve Health",
@@ -184,7 +184,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "pediatrics",
     firstName: "Samira",
     lastName: "Chowdhury",
-    email: "care+pediatrics01@caresync.com",
+    email: "care+pediatrics01@example.invalid",
     phone: "+8801911000005",
     professionalTitle: "Consultant Pediatrician",
     specialization: "General Pediatrics",
@@ -203,7 +203,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "pediatrics",
     firstName: "Imran",
     lastName: "Hossain",
-    email: "care+pediatrics02@caresync.com",
+    email: "care+pediatrics02@example.invalid",
     phone: "+8801911000006",
     professionalTitle: "Consultant Pediatrician",
     specialization: "Child Wellness and Development",
@@ -222,7 +222,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "dermatology",
     firstName: "Mehnaz",
     lastName: "Islam",
-    email: "care+dermatology01@caresync.com",
+    email: "care+dermatology01@example.invalid",
     phone: "+8801611000007",
     professionalTitle: "Consultant Dermatologist",
     specialization: "Medical Dermatology",
@@ -241,7 +241,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "dermatology",
     firstName: "Tanvir",
     lastName: "Ahmed",
-    email: "care+dermatology02@caresync.com",
+    email: "care+dermatology02@example.invalid",
     phone: "+8801611000008",
     professionalTitle: "Consultant Dermatologist",
     specialization: "Clinical and Cosmetic Dermatology",
@@ -260,7 +260,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "orthopedics",
     firstName: "Sharmin",
     lastName: "Akter",
-    email: "care+orthopedics01@caresync.com",
+    email: "care+orthopedics01@example.invalid",
     phone: "+8801511000009",
     professionalTitle: "Consultant Orthopedic Surgeon",
     specialization: "Joint and Musculoskeletal Care",
@@ -279,7 +279,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "orthopedics",
     firstName: "Arif",
     lastName: "Mahmood",
-    email: "care+orthopedics02@caresync.com",
+    email: "care+orthopedics02@example.invalid",
     phone: "+8801511000010",
     professionalTitle: "Orthopedic & Sports Medicine Consultant",
     specialization: "Sports and Rehabilitation Medicine",
@@ -298,7 +298,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "general-medicine",
     firstName: "Zarin",
     lastName: "Tasnim",
-    email: "care+general01@caresync.com",
+    email: "care+general01@example.invalid",
     phone: "+8801711000011",
     professionalTitle: "Senior Consultant in Internal Medicine",
     specialization: "Primary and Adult Care",
@@ -317,7 +317,7 @@ export const demoDoctors: DemoDoctorSeed[] = [
     department: "general-medicine",
     firstName: "Mahmudul",
     lastName: "Karim",
-    email: "care+general02@caresync.com",
+    email: "care+general02@example.invalid",
     phone: "+8801711000012",
     professionalTitle: "Consultant in Family Medicine",
     specialization: "Family and Preventive Medicine",
@@ -332,5 +332,13 @@ export const demoDoctors: DemoDoctorSeed[] = [
     image: image("photo-1622902046580-2b47f47f5471", "male doctor in waist-up clinical portrait"),
   },
 ];
+
+export const demoDoctors: DemoDoctorSeed[] = demoDoctorsSeed.map((doctor) => ({
+  ...doctor,
+  qualifications: doctor.qualifications.map(
+    (qualification) => `${qualification} (demo)`,
+  ),
+  bio: `${doctor.bio} Disclosed demo profile: not a real clinician and not bookable.`,
+}));
 
 export const unsplashLicenseUrl = "https://unsplash.com/license";

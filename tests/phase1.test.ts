@@ -178,12 +178,12 @@ test("Better Auth roles, session policy, and environment constraints are configu
   assert.deepEqual(authSessionOptions(true), {
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     advanced: {
-      database: { generateId: "uuid" },
       useSecureCookies: true,
       defaultCookieAttributes: {
         httpOnly: true,
         secure: true,
-        sameSite: "lax",
+        sameSite: "none",
+        path: "/",
       },
     },
   });

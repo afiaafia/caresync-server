@@ -20,7 +20,7 @@ MongoDB database:
 | --- | --- | --- |
 | Admin | `admin@caresync.com` | `Admin@1234` |
 | Doctor/Operator | `doctor@caresync.com` | `Doctor@1234` |
-| Patient | `patient@caresync.com` | `Patient@1234` |
+| Patient | `patient@caresync.com` | `Password123!` |
 
 Store production credentials securely; these accounts are intended for
 development/demo environments.
@@ -257,7 +257,7 @@ development environment:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Patient | `patient@caresync.com` | `Patient@1234` |
+| Patient | `patient@caresync.com` | `Password123!` |
 | Doctor/Operator | `doctor@caresync.com` | `Doctor@1234` |
 | Admin | `admin@caresync.com` | `Admin@1234` |
 
