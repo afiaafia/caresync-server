@@ -4,10 +4,12 @@ import app from "./app.js";
 import { env } from "./config/env.js";
 import { connectDatabase } from "./config/database.js";
 import { authMongoClient } from "./lib/auth.js";
+import { ensureDemoData } from "./scripts/ensure-demo-data.js";
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDatabase();
+    await ensureDemoData();
 
     const server = app.listen(env.PORT, () => {
       console.log(`CareSync API running at http://localhost:${env.PORT}`);

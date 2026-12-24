@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { pathToFileURL } from "node:url";
 
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -196,7 +197,7 @@ const getImageUrl = async (
     apiKey,
   );
 
-const seed = async (): Promise<void> => {
+export const seedDemoData = async (): Promise<void> => {
   verifyDataSet();
   const { uri, databaseName } = resolveCareSyncMongoTarget(
     process.env.MONGODB_URI,
@@ -362,7 +363,12 @@ const seed = async (): Promise<void> => {
   }
 };
 
-void seed().catch((error: unknown) => {
+const isDirectRun =
+  process.argv[1] &&
+  pathToFileURL(process.argv[1]).href === import.meta.url;
+
+if (isDirectRun) {
+  void seedDemoData().catch((error: unknown) => {
   const message =
     error instanceof Error ? error.message : "An unknown error occurred.";
   const safeMessage = message.replace(
@@ -371,4 +377,5 @@ void seed().catch((error: unknown) => {
   );
   console.error(`Demo seeding failed: ${safeMessage}`);
   process.exitCode = 1;
-});
+  });
+}
