@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { UUID } from "mongodb";
 
 import { env } from "./config/env.js";
 import { authMongoClient, getAuthHandler } from "./lib/auth.js";
@@ -76,7 +77,11 @@ app.get("/api/auth/get-session", async (req, res, next) => {
     }
     const userId = String(session.userId);
     const user = await db.collection("user").findOne(({
-      $or: [{ id: userId }, { _id: userId }],
+      $or: [
+        { id: userId },
+        { _id: userId },
+        ...(UUID.isValid(userId) ? [{ _id: new UUID(userId) }] : []),
+      ],
     } as never));
     res.setHeader("x-user-found", user ? "true" : "false");
     if (!user) {

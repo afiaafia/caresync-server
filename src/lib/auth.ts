@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { toNodeHandler } from "better-auth/node";
-import { MongoClient, ObjectId } from "mongodb";
+import { MongoClient, ObjectId, UUID } from "mongodb";
 
 import { env } from "../config/env.js";
 import { authRolePlugin } from "./auth-roles.js";
@@ -129,6 +129,7 @@ export const getAuthSession = async (headers: Headers) => {
       { id: userId },
       { _id: userId },
       ...(ObjectId.isValid(userId) ? [{ _id: new ObjectId(userId) }] : []),
+      ...(UUID.isValid(userId) ? [{ _id: new UUID(userId) }] : []),
     ],
   };
   const user = await authDatabase.collection("user").findOne(userFilter as never);
